@@ -1,10 +1,10 @@
-# DailyMed CSV Cleaning Pipeline
+DailyMed CSV Cleaning Pipeline
 
 A small, dependency-free Python script that cleans a messy DailyMed
 drug-drug interaction CSV export and prepares it for downstream pipeline
 ingestion.
 
-## 1. How do we run it?
+ 1. How do we run it?
 
 ```bash
 python prepare_dailymed_csv.py <input_csv> <output_csv> <validation_report_json>
@@ -20,18 +20,20 @@ No file paths are hardcoded; all three paths are passed as command-line
 arguments. Only the Python standard library is used (`csv`, `json`, `re`,
 `sys`, `collections`) — no extra installs required.
 
-## 2. What cleaning steps did we apply?
+ 2. What cleaning steps are appled?
 
-- **Row structure**: dropped rows where every field was empty, and dropped
+- Row structure: dropped rows where every field was empty, and dropped
   exact duplicate rows (compared after whitespace normalization, so a
   duplicate with a stray trailing space is still caught).
-- **Text fields** (`label`, `subheader`, `text`): trimmed leading/trailing
+  
+- Text fields (`label`, `subheader`, `text`): trimmed leading/trailing
   spaces, collapsed repeated spaces/tabs/line breaks into a single space.
   Casing, punctuation, drug names, dosages, and warning language were left
-  untouched — the full clinical text is **never** lowercased or reworded, to
+  untouched — the full clinical text is never lowercased or reworded, to
   avoid corrupting clinical meaning. Cleaned text is written into a new
   `text_clean` column.
-- **URL → ID extraction**: pulled the trailing identifier out of each URL
+  
+- URL → ID extraction: pulled the trailing identifier out of each URL
   column (`umls` → `umls_cui`, `section` → `section_id`, `setID` → `set_id`,
   `header_id` → `header_code`, `basisOfStrengths` → `basis_of_strength_id`)
   using targeted regex patterns matched against the expected path segment
@@ -39,16 +41,18 @@ arguments. Only the Python standard library is used (`csv`, `json`, `re`,
   Missing or malformed URLs never raise an exception — they simply produce
   an empty ID and get flagged as a `malformed_url` quality issue when the
   original value was non-empty but didn't match the expected shape.
-- **Multi-value fields** (`labels`, `classLabels`): split on `|`, trimmed
+  
+- Multi-value fields (`labels`, `classLabels`): split on `|`, trimmed
   each value, dropped empty values, removed duplicates while preserving the
   first-seen order, and rejoined with `|` into `labels_clean` /
   `class_labels_clean`.
-- **Validation columns**: added `is_valid` (true only if `umls_cui`, `label`,
+  
+- Validation columns: added `is_valid` (true only if `umls_cui`, `label`,
   `section_id`, `set_id`, `header_code`, and a meaningful `text_clean` are
   all present) and `quality_issues` (semicolon-separated list of problems,
   or the literal string `valid`).
 
-## 3. What data quality issues did we find?
+ 3. What data quality issues did we find?
 
 Running the script against the provided sample surfaced:
 
@@ -71,7 +75,7 @@ Out of 17 rows remaining after de-duplication, **9 passed all validation
 checks** and **8 were flagged** with at least one quality issue (see
 `validation_report.json` for the full breakdown).
 
-## 4. What assumptions did we make?
+ 4. What assumptions did we make?
 
 - A row counts as an **exact duplicate** only if every column matches after
   whitespace normalization — partial overlaps (e.g. same drug, different
@@ -92,7 +96,7 @@ checks** and **8 were flagged** with at least one quality issue (see
   cleaned/derived columns in the output CSV, so nothing is lost and
   downstream consumers can always fall back to the raw value.
 
-## 5. What would we improve for a production pipeline?
+ 5. What would we improve for a production pipeline?
 
 - Validate extracted IDs against expected formats (e.g. UMLS CUIs should
   match `C\d{6,7}`, section/set IDs should be valid UUIDs) rather than just
